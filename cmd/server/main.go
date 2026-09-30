@@ -76,6 +76,8 @@ func main() {
 	var codexLogin bool
 	var codexDeviceLogin bool
 	var claudeLogin bool
+	var kiroLogin bool
+	var kiroImport bool
 	var noBrowser bool
 	var oauthCallbackPort int
 	var antigravityLogin bool
@@ -95,6 +97,8 @@ func main() {
 	flag.BoolVar(&codexLogin, "codex-login", false, "Login to Codex using OAuth")
 	flag.BoolVar(&codexDeviceLogin, "codex-device-login", false, "Login to Codex using device code flow")
 	flag.BoolVar(&claudeLogin, "claude-login", false, "Login to Claude using OAuth")
+	flag.BoolVar(&kiroLogin, "kiro-login", false, "Login to Kiro using device authorization or KIRO_API_KEY")
+	flag.BoolVar(&kiroImport, "kiro-import", false, "Import and refresh locally cached Kiro credentials")
 	flag.BoolVar(&noBrowser, "no-browser", false, "Don't open browser automatically for OAuth")
 	flag.IntVar(&oauthCallbackPort, "oauth-callback-port", 0, "Override OAuth callback port (defaults to provider-specific port)")
 	flag.BoolVar(&antigravityLogin, "antigravity-login", false, "Login to Antigravity using OAuth")
@@ -588,7 +592,7 @@ func main() {
 		CallbackPort: oauthCallbackPort,
 	}
 
-	commandMode := vertexImport != "" || antigravityLogin || codexLogin || codexDeviceLogin || claudeLogin || kimiLogin || xaiLogin
+	commandMode := vertexImport != "" || antigravityLogin || codexLogin || codexDeviceLogin || claudeLogin || kiroLogin || kiroImport || kimiLogin || xaiLogin
 	cloudConfigMissing := isCloudDeploy && !configFileExists
 	homeMode := configLoadedFromHome || (cfg != nil && cfg.Home.Enabled)
 	exampleAPIKeySafeMode := shouldEnableExampleAPIKeySafeMode(cfg, commandMode, tuiMode, standalone, cloudConfigMissing, homeMode)
@@ -658,6 +662,8 @@ func main() {
 	} else if claudeLogin {
 		// Handle Claude login
 		cmd.DoClaudeLogin(cfg, options)
+	} else if kiroLogin || kiroImport {
+		cmd.DoKiroLogin(cfg, options, kiroImport)
 	} else if kimiLogin {
 		cmd.DoKimiLogin(cfg, options)
 	} else if xaiLogin {
@@ -768,6 +774,11 @@ func modelCatalogUpdaterPlan(localModel, homeEnabled bool) (startModels, startCo
 }
 
 func startModelCatalogUpdaters(localModel, homeEnabled bool) {
+	if localModel {
+		// Kiro discovers its catalog from the account endpoint rather than
+		// models.json, so it needs the same opt-out recorded separately.
+		registry.DisableKiroDynamicModels()
+	}
 	startModels, startCodexClient := modelCatalogUpdaterPlan(localModel, homeEnabled)
 	if startCodexClient {
 		registry.StartCodexClientModelsUpdater(context.Background())
