@@ -26,8 +26,9 @@ import (
 )
 
 const (
-	defaultManagementReleaseURL  = "https://api.github.com/repos/router-for-me/Cli-Proxy-API-Management-Center/releases/latest"
-	defaultManagementFallbackURL = "https://cpamc.router-for.me/"
+	// v1.24.2 is the last panel release supporting this backend's v0 Management API.
+	defaultManagementReleaseURL  = "https://api.github.com/repos/router-for-me/Cli-Proxy-API-Management-Center/releases/tags/v1.24.2"
+	defaultManagementFallbackURL = "https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases/download/v1.24.2/management.html"
 	managementAssetName          = "management.html"
 	httpUserAgent                = "CLIProxyAPI-management-updater"
 	managementSyncMinInterval    = 30 * time.Second
@@ -324,6 +325,12 @@ func resolveReleaseURL(repo string) string {
 	parsed.Path = strings.TrimSuffix(parsed.Path, "/")
 
 	if host == "api.github.com" {
+		if strings.EqualFold(parsed.Path, "/repos/router-for-me/Cli-Proxy-API-Management-Center/releases/latest") {
+			return defaultManagementReleaseURL
+		}
+		if strings.Contains(strings.ToLower(parsed.Path), "/releases/tags/") {
+			return parsed.String()
+		}
 		if !strings.HasSuffix(strings.ToLower(parsed.Path), "/releases/latest") {
 			parsed.Path = parsed.Path + "/releases/latest"
 		}
@@ -334,6 +341,9 @@ func resolveReleaseURL(repo string) string {
 		parts := strings.Split(strings.Trim(parsed.Path, "/"), "/")
 		if len(parts) >= 2 && parts[0] != "" && parts[1] != "" {
 			repoName := strings.TrimSuffix(parts[1], ".git")
+			if strings.EqualFold(parts[0], "router-for-me") && strings.EqualFold(repoName, "Cli-Proxy-API-Management-Center") {
+				return defaultManagementReleaseURL
+			}
 			return fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/latest", parts[0], repoName)
 		}
 	}

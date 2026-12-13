@@ -60,3 +60,26 @@ func TestAutoUpdateSkipReason(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveReleaseURL(t *testing.T) {
+	tests := []struct {
+		repo string
+		want string
+	}{
+		{"", defaultManagementReleaseURL},
+		{config.DefaultPanelGitHubRepository, defaultManagementReleaseURL},
+		{"https://github.com/router-for-me/Cli-Proxy-API-Management-Center.git/", defaultManagementReleaseURL},
+		{"https://api.github.com/repos/router-for-me/Cli-Proxy-API-Management-Center/releases/latest", defaultManagementReleaseURL},
+		{defaultManagementReleaseURL, defaultManagementReleaseURL},
+		{"https://github.com/example/custom-panel", "https://api.github.com/repos/example/custom-panel/releases/latest"},
+		{"https://api.github.com/repos/example/custom-panel/releases/latest", "https://api.github.com/repos/example/custom-panel/releases/latest"},
+		{"https://api.github.com/repos/example/custom-panel/releases/tags/v1.0.0", "https://api.github.com/repos/example/custom-panel/releases/tags/v1.0.0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.repo, func(t *testing.T) {
+			if got := resolveReleaseURL(tt.repo); got != tt.want {
+				t.Fatalf("resolveReleaseURL(%q) = %q, want %q", tt.repo, got, tt.want)
+			}
+		})
+	}
+}

@@ -4,7 +4,9 @@ cli-proxy-api
 
 # Configuration
 config.yaml
+config.yaml.bak*
 .env
+.codex-server.*.log
 
 # Generated content
 bin/*
